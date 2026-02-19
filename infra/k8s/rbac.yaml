@@ -1,0 +1,38 @@
+---
+# Kubernetes Service Account with Workload Identity annotation
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: ielts-uz-sa
+  namespace: ielts-uz
+  annotations:
+    # Replace with your actual GCP service account email (from terraform output)
+    iam.gke.io/gcp-service-account: "ielts-uz-workload@YOUR_PROJECT_ID.iam.gserviceaccount.com"
+---
+# ClusterRole for read access to secrets/configmaps within namespace
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: ielts-uz-role
+  namespace: ielts-uz
+rules:
+  - apiGroups: [""]
+    resources: ["configmaps", "secrets"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: ielts-uz-rolebinding
+  namespace: ielts-uz
+subjects:
+  - kind: ServiceAccount
+    name: ielts-uz-sa
+    namespace: ielts-uz
+roleRef:
+  kind: Role
+  name: ielts-uz-role
+  apiGroup: rbac.authorization.k8s.io

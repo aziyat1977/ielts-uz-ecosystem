@@ -1,0 +1,29 @@
+apiVersion: v2
+name: ielts-uz
+description: |
+  Umbrella Helm chart for the IELTS-UZ Ecosystem on GKE Autopilot.
+  Composes all microservices: frontend, api-gateway, ai-agent, bot-service, worker.
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+dependencies:
+  - name: frontend
+    version: "0.1.0"
+    repository: "file://charts/frontend"
+    condition: frontend.enabled
+  - name: api-gateway
+    version: "0.1.0"
+    repository: "file://charts/api-gateway"
+    condition: apiGateway.enabled
+  - name: ai-agent
+    version: "0.1.0"
+    repository: "file://charts/ai-agent"
+    condition: aiAgent.enabled
+  - name: bot-service
+    version: "0.1.0"
+    repository: "file://charts/bot-service"
+    condition: botService.enabled
+  - name: worker
+    version: "0.1.0"
+    repository: "file://charts/worker"
+    condition: worker.enabled

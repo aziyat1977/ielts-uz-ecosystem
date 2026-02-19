@@ -1,0 +1,4 @@
+apiVersion: v2
+name: worker
+description: Celery async worker sub-chart
+version: "0.1.0"

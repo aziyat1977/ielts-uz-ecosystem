@@ -1,0 +1,87 @@
+name: CD — Deploy to Production
+
+on:
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: "Image tag to deploy (default: latest)"
+        required: false
+        default: "latest"
+  push:
+    tags:
+      - "v*"
+
+env:
+  REGISTRY: asia-southeast1-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/ielts-uz-images
+  GKE_CLUSTER: ielts-uz-cluster
+  GKE_REGION: asia-southeast1
+  NAMESPACE: ielts-uz-prod
+
+jobs:
+  deploy-production:
+    name: Deploy to Production
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://ielts-uz.example.com
+    # GitHub environment protection rules enforce manual approval here
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Authenticate to GCP
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+
+      - name: Get GKE credentials
+        uses: google-github-actions/get-gke-credentials@v2
+        with:
+          cluster_name: ${{ env.GKE_CLUSTER }}
+          location: ${{ env.GKE_REGION }}
+          project_id: ${{ secrets.GCP_PROJECT_ID }}
+
+      - name: Install Helm
+        uses: azure/setup-helm@v3
+        with:
+          version: "3.14.0"
+
+      - name: Resolve image tag
+        id: tag
+        run: |
+          TAG="${{ github.event.inputs.image_tag }}"
+          if [ -z "$TAG" ] || [ "$TAG" = "latest" ]; then
+            TAG="${{ github.sha }}"
+          fi
+          echo "tag=$TAG" >> $GITHUB_OUTPUT
+
+      - name: Apply base K8s manifests
+        run: |
+          kubectl apply -f infra/k8s/namespace.yaml
+          kubectl apply -f infra/k8s/rbac.yaml
+          kubectl apply -f infra/k8s/external-secrets.yaml
+
+      - name: Helm upgrade — production
+        run: |
+          helm upgrade --install ielts-uz infra/helm/ielts-uz/ \
+            -f infra/helm/ielts-uz/values.yaml \
+            -f infra/helm/ielts-uz/values.prod.yaml \
+            --namespace ${{ env.NAMESPACE }} \
+            --create-namespace \
+            --set global.imageRegistry=${{ env.REGISTRY }} \
+            --set frontend.image.tag=${{ steps.tag.outputs.tag }} \
+            --set apiGateway.image.tag=${{ steps.tag.outputs.tag }} \
+            --set aiAgent.image.tag=${{ steps.tag.outputs.tag }} \
+            --set botService.image.tag=${{ steps.tag.outputs.tag }} \
+            --set worker.image.tag=${{ steps.tag.outputs.tag }} \
+            --atomic \
+            --timeout 10m
+
+      - name: Verify rollout
+        run: |
+          kubectl rollout status deployment/frontend -n ${{ env.NAMESPACE }} --timeout=5m
+          kubectl rollout status deployment/api-gateway -n ${{ env.NAMESPACE }} --timeout=5m
+          kubectl rollout status deployment/ai-agent -n ${{ env.NAMESPACE }} --timeout=5m
+          kubectl rollout status deployment/bot-service -n ${{ env.NAMESPACE }} --timeout=5m
+          kubectl rollout status deployment/worker -n ${{ env.NAMESPACE }} --timeout=5m
+          echo "✅ All deployments healthy"

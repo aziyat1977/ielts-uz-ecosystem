@@ -1,0 +1,9 @@
+# Copy this file to terraform.tfvars and fill in your values.
+# DO NOT commit terraform.tfvars to source control.
+
+project_id  = "your-gcp-project-id"
+region      = "asia-southeast1"
+prefix      = "ielts-uz"
+environment = "dev"
+db_tier     = "db-g1-small"
+db_password = "change_me_to_a_strong_password"
