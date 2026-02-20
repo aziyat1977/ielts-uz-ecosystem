@@ -1,4 +1,0 @@
-apiVersion: v2
-name: ai-agent
-description: LangGraph + Vertex AI Agent sub-chart
-version: "0.1.0"

@@ -1,4 +1,0 @@
-apiVersion: v2
-name: bot-service
-description: Telegram Bot webhook handler sub-chart
-version: "0.1.0"

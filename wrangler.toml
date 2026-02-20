@@ -1,0 +1,122 @@
+# IELTS-UZ AI Brain — Cloudflare Workers configuration
+# Single wrangler.toml for all workers
+
+name = "ielts-uz-brain"
+compatibility_date = "2024-01-01"
+main = "workers/api/index.js"
+
+# ── KV Namespaces ─────────────────────────────────────────────────────────────
+[[kv_namespaces]]
+binding = "BRAIN_KV"
+id = "REPLACE_WITH_KV_ID"          # wrangler kv namespace create BRAIN_KV
+
+# ── R2 Buckets ────────────────────────────────────────────────────────────────
+[[r2_buckets]]
+binding = "BRAIN_R2"
+bucket_name = "ielts-uz-articles"
+
+# ── Queues ────────────────────────────────────────────────────────────────────
+[[queues.producers]]
+binding = "CONTENT_QUEUE"
+queue = "ielts-uz-content-queue"
+
+[[queues.consumers]]
+queue = "ielts-uz-content-queue"
+max_batch_size = 5
+max_batch_timeout = 30
+
+# ── Environment Variables (non-secret) ───────────────────────────────────────
+[vars]
+APP_URL = "https://ielts-uz.pages.dev"
+
+# ── Cron Triggers ─────────────────────────────────────────────────────────────
+[triggers]
+crons = [
+  "0 */6 * * *",    # knowledge-crawler  — every 6 hours
+  "0 */12 * * *",   # quality-assessor   — every 12 hours
+  "0 2 * * *",      # curriculum-optimizer — daily at 02:00 UTC
+  "0 3 * * 0"       # meta-agent         — weekly Sunday at 03:00 UTC
+]
+
+# ── Workers (each worker is deployed separately) ──────────────────────────────
+
+# Student API
+[[workers]]
+name = "ielts-uz-api"
+main = "workers/api/index.js"
+[[workers.kv_namespaces]]
+binding = "BRAIN_KV"
+id = "REPLACE_WITH_KV_ID"
+[[workers.r2_buckets]]
+binding = "BRAIN_R2"
+bucket_name = "ielts-uz-articles"
+
+# Content Agent
+[[workers]]
+name = "ielts-uz-content-agent"
+main = "workers/content-agent/index.js"
+[[workers.kv_namespaces]]
+binding = "BRAIN_KV"
+id = "REPLACE_WITH_KV_ID"
+
+# Feedback Agent
+[[workers]]
+name = "ielts-uz-feedback-agent"
+main = "workers/feedback-agent/index.js"
+[[workers.kv_namespaces]]
+binding = "BRAIN_KV"
+id = "REPLACE_WITH_KV_ID"
+
+# Knowledge Crawler (cron: every 6h)
+[[workers]]
+name = "ielts-uz-knowledge-crawler"
+main = "workers/knowledge-crawler/index.js"
+[[workers.triggers]]
+crons = ["0 */6 * * *"]
+[[workers.kv_namespaces]]
+binding = "BRAIN_KV"
+id = "REPLACE_WITH_KV_ID"
+[[workers.r2_buckets]]
+binding = "BRAIN_R2"
+bucket_name = "ielts-uz-articles"
+
+# Quality Assessor (cron: every 12h)
+[[workers]]
+name = "ielts-uz-quality-assessor"
+main = "workers/quality-assessor/index.js"
+[[workers.triggers]]
+crons = ["0 */12 * * *"]
+[[workers.kv_namespaces]]
+binding = "BRAIN_KV"
+id = "REPLACE_WITH_KV_ID"
+
+# Curriculum Optimizer (cron: daily)
+[[workers]]
+name = "ielts-uz-curriculum-optimizer"
+main = "workers/curriculum-optimizer/index.js"
+[[workers.triggers]]
+crons = ["0 2 * * *"]
+[[workers.kv_namespaces]]
+binding = "BRAIN_KV"
+id = "REPLACE_WITH_KV_ID"
+[[workers.queues.producers]]
+binding = "CONTENT_QUEUE"
+queue = "ielts-uz-content-queue"
+
+# Meta Agent (cron: weekly)
+[[workers]]
+name = "ielts-uz-meta-agent"
+main = "workers/meta-agent/index.js"
+[[workers.triggers]]
+crons = ["0 3 * * 0"]
+[[workers.kv_namespaces]]
+binding = "BRAIN_KV"
+id = "REPLACE_WITH_KV_ID"
+
+# Telegram Bot
+[[workers]]
+name = "ielts-uz-bot"
+main = "workers/bot/index.js"
+[[workers.kv_namespaces]]
+binding = "BRAIN_KV"
+id = "REPLACE_WITH_KV_ID"

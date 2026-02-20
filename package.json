@@ -1,0 +1,25 @@
+{
+    "name": "ielts-uz-brain",
+    "version": "2.0.0",
+    "description": "Autonomous IELTS AI Brain — Cloudflare Workers",
+    "type": "module",
+    "scripts": {
+        "deploy:api": "wrangler deploy --name ielts-uz-api workers/api/index.js",
+        "deploy:content": "wrangler deploy --name ielts-uz-content-agent workers/content-agent/index.js",
+        "deploy:feedback": "wrangler deploy --name ielts-uz-feedback-agent workers/feedback-agent/index.js",
+        "deploy:crawler": "wrangler deploy --name ielts-uz-knowledge-crawler workers/knowledge-crawler/index.js",
+        "deploy:quality": "wrangler deploy --name ielts-uz-quality-assessor workers/quality-assessor/index.js",
+        "deploy:curriculum": "wrangler deploy --name ielts-uz-curriculum-optimizer workers/curriculum-optimizer/index.js",
+        "deploy:meta": "wrangler deploy --name ielts-uz-meta-agent workers/meta-agent/index.js",
+        "deploy:bot": "wrangler deploy --name ielts-uz-bot workers/bot/index.js",
+        "deploy:all": "npm run deploy:api && npm run deploy:content && npm run deploy:feedback && npm run deploy:crawler && npm run deploy:quality && npm run deploy:curriculum && npm run deploy:meta && npm run deploy:bot",
+        "dev": "wrangler dev workers/api/index.js",
+        "secrets:set": "node scripts/set-secrets.js"
+    },
+    "dependencies": {
+        "@supabase/supabase-js": "^2.39.0"
+    },
+    "devDependencies": {
+        "wrangler": "^3.28.0"
+    }
+}

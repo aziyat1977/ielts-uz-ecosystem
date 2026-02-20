@@ -1,0 +1,81 @@
+name: 🧠 Deploy AI Brain
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  deploy-all-workers:
+    runs-on: ubuntu-latest
+    name: Deploy all 8 Workers
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - run: npm ci
+
+      - name: Deploy API Worker
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: deploy workers/api/index.js --name ielts-uz-api --compatibility-date 2024-01-01
+
+      - name: Deploy Content Agent
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: deploy workers/content-agent/index.js --name ielts-uz-content-agent --compatibility-date 2024-01-01
+
+      - name: Deploy Feedback Agent
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: deploy workers/feedback-agent/index.js --name ielts-uz-feedback-agent --compatibility-date 2024-01-01
+
+      - name: Deploy Knowledge Crawler
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: deploy workers/knowledge-crawler/index.js --name ielts-uz-knowledge-crawler --compatibility-date 2024-01-01
+
+      - name: Deploy Quality Assessor
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: deploy workers/quality-assessor/index.js --name ielts-uz-quality-assessor --compatibility-date 2024-01-01
+
+      - name: Deploy Curriculum Optimizer
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: deploy workers/curriculum-optimizer/index.js --name ielts-uz-curriculum-optimizer --compatibility-date 2024-01-01
+
+      - name: Deploy Meta Agent
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: deploy workers/meta-agent/index.js --name ielts-uz-meta-agent --compatibility-date 2024-01-01
+
+      - name: Deploy Telegram Bot
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: deploy workers/bot/index.js --name ielts-uz-bot --compatibility-date 2024-01-01
+
+      - name: Verify deployments
+        run: |
+          sleep 5
+          curl -sf https://ielts-uz-api.${{ secrets.CLOUDFLARE_ACCOUNT_ID }}.workers.dev/health | jq .
+          echo "✅ Brain is live!"
